@@ -1,0 +1,14 @@
+{
+  "project": "groth16-waf",
+  "language": "python",
+  "os": "linux",
+  "api_base": "https://waf.example.com",
+  "site_host": "shop.example.com",
+  "difficulty": 10,
+  "challenge": {
+    "pow": true,
+    "pos": true,
+    "zkp": true
+  },
+  "created_at": "2026-12-04T18:14:01+0800"
+}

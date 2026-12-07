@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>安全验证 · Groth16 人机验证</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;font:14px system-ui,-apple-system,sans-serif;background:#0b0d12;color:#e8e8ef;display:grid;place-items:center;min-height:100vh}
+.box{width:min(94vw,440px);background:#141821;border:1px solid #232a38;border-radius:18px;padding:24px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+h1{font-size:16px;margin:0 0 4px}.sub{color:#8b93a7;font-size:12px;margin:0 0 14px}
+/* 霜云舞台 */
+.scene{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#f6e9f0 0%,#e6d9f5 100%);margin-bottom:14px;padding:10px 10px 16px}
+.scene .chibi{display:block;width:min(100%,300px);height:auto;margin:0 auto;image-rendering:auto}
+.bubble{display:inline-block;margin-top:2px;padding:9px 16px;background:#fff;color:#5b4b63;border:1px solid #e7d9e6;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 2px 10px rgba(90,60,90,.12);line-height:1.5}
+.bubble.fail{color:#b23b5a;border-color:#f2c9d5}
+.bar{height:8px;background:#232a38;border-radius:5px;overflow:hidden;margin:14px 0 8px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4f7cff,#9b6cff);transition:width .3s}
+.status{color:#aab2c4;font-size:12px;min-height:18px}.pct{font-size:22px;font-weight:700;color:#7ea2ff;margin-top:4px}
+.err{color:#ff8b8b;font-size:12px;margin-top:8px;min-height:16px}
+.retry{display:none;margin-top:14px;background:#4f7cff;color:#fff;border:none;border-radius:10px;padding:11px 30px;font-size:14px;cursor:pointer;font-weight:600}
+.retry:hover{background:#3f6bef}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style></head><body>
+<div class="box">
+  <h1>正在进行本地安全验证</h1>
+  <p class="sub">为保护站点，您的设备需完成一次零知识计算证明（约 3 分钟，请勿关闭页面）</p>
+  <div class="scene">
+    <img class="chibi" id="chibi" src="/static/challenge-start.gif" alt="霜云">
+    <div class="bubble" id="bubble">『霜云：零知识证明阵，开！』</div>
+  </div>
+  <div class="pct" id="pct">0%</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="status" id="status">准备中…</div>
+  <div class="err" id="err"></div>
+  <button class="retry" id="retry">重新试试</button>
+</div>
+<script src="/js/bigint_json.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const q=new URLSearchParams(location.search);
+  const cid=q.get('cid'), site=q.get('site'), sid=q.get('sid')||('sid-'+Date.now().toString(36));
+
+  // 三态：开始 / 通过 / 失败
+  const STATE={
+    start:  {img:'/static/challenge-start.gif',  line:'『霜云：零知识证明阵，开！』'},
+    success:{img:'/static/challenge-success.gif',line:'『霜云：通过了，进。』'},
+    fail:   {img:'/static/challenge-fail.gif',   line:'『霜云：验证失败了Nyo～，要不重新试试？』'}
+  };
+  function setState(name){
+    const s=STATE[name];
+    $('chibi').src=s.img+'?v='+Date.now();
+    $('bubble').textContent=s.line;
+    $('bubble').classList.toggle('fail', name==='fail');
+  }
+  function fail(msg){
+    setState('fail');
+    $('err').textContent=msg||'';
+    $('retry').style.display='inline-block';
+    $('status').textContent='';
+  }
+  // 重试：换一个新的会话标识并重新签发挑战，避免复用旧 challenge_id
+  $('retry').onclick=function(){
+    const nq=new URLSearchParams(location.search);
+    nq.set('sid','sid-'+Date.now().toString(36));
+    location.search=nq.toString();
+    location.reload();
+  };
+
+  setState('start'); // 进入挑战页、开始验证即显示图1
+  if(!cid||!site){fail('挑战参数缺失');return;}
+
+  function setp(p,phase){$('bar').style.width=p+'%';$('pct').textContent=p+'%';
+    $('status').textContent=({work:'设备正在执行高算力计算（绑定本机身份）…',proof:'正在生成零知识证明 (Groth16)…',witness:'构造见证…',constraints:'校验约束…',polynomial:'多项式运算…',pointA:'曲线点运算 1/3…',pointB:'曲线点运算 2/3…',pointC:'曲线点运算 3/3…'})[phase]||'处理中…';}
+
+  // 拉取挑战参数（含服务端下发的域元素）
+  fetch('/challenge/issue?site='+encodeURIComponent(site)+'&sid='+encodeURIComponent(sid)+'&csr='+encodeURIComponent('client-csr-pubkey')+'&path='+encodeURIComponent(location.pathname))
+    .then(r=>r.text()).then(t=>BigIntJSON.parseBigIntJSON(t)).then(ch=>{ setp(1,'work');
+      return fetch('/keys/groth16_pk.json').then(r=>r.text()).then(pkJson=>({ch,pkJson}));
+    }).then(({ch,pkJson})=>{
+      const worker=new Worker('/js/challenge-worker.js');
+      worker.onmessage=function(e){
+        const m=e.data;
+        if(m.type==='progress'){setp(m.percent,m.phase);}
+        else if(m.type==='error'){fail('验证失败：'+m.message);}
+        else if(m.type==='done'){
+          setp(99,'proof');
+          fetch('/challenge/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({challenge_id:ch.challenge_id,site:site,zkp:{proof:m.proof,commitment:m.commitment}})})
+          .then(r=>r.json().then(d=>({ok:r.ok,d}))).then(({ok,d})=>{
+            if(ok&&d.ok){
+              setp(100,'proof');
+              setState('success');                 // 验证通过显示图2
+              $('status').textContent='';
+              if(window.parent!==window)window.parent.postMessage({type:'waf-pass'},'*');
+              setTimeout(()=>location.reload(),1200);
+            }else{fail('验证未通过：'+(d.error||'unknown'));}
+          }).catch(()=>{fail('提交失败，请检查网络后重试');});
+        }
+      };
+      worker.onerror=function(){fail('计算进程异常，请重新试试');};
+      worker.postMessage({type:'prove',pkJson:pkJson,zk:ch.zkp,difficulty:ch.difficulty,workIterations:ch.zkp.work_iterations});
+    }).catch(e=>{fail('初始化失败，请重新试试');});
+})();
+</script>
+</body></html>

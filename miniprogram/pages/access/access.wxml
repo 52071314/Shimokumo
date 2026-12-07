@@ -1,0 +1,10 @@
+<view class="card">
+  <view class="muted">API 接入位址</view>
+  <view style="word-break:break-all;margin:12rpx 0;color:#9fc">{{base}}</view>
+  <button class="btn ghost" bindtap="copyBase">复制接入地址</button>
+</view>
+<view class="card" wx:for="{{files}}" wx:key="name">
+  <view style="display:flex;justify-content:space-between"><text>{{item.name}}</text><button size="mini" bindtap="copy" data-name="{{item.name}}">复制</button></view>
+  <view class="muted" style="margin-top:8rpx">{{item.hint}}</view>
+</view>
+<view class="muted" style="margin:20rpx">完整接入文件请在 Web 控制台「接入」页下载。</view>

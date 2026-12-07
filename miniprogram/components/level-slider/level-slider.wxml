@@ -1,0 +1,2 @@
+<view class="row"><text>{{label}}</text><text class="val">{{value}} +</text></view>
+<slider min="{{min}}" max="{{max}}" value="{{value}}" bindchange="onChange" activeColor="#4f7cff"/>

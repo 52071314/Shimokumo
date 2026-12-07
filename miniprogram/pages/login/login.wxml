@@ -1,0 +1,8 @@
+<view class="card">
+  <view class="muted">无需注册 · 固定管理员账户 administrator</view>
+  <view class="muted" wx:if="{{!configured}}" style="color:#f0c674">警告：管理员尚未在 config.yaml 设置密码，登录被拒绝。</view>
+  <input class="input" placeholder="账户名" value="{{username}}" bindinput="onUser"/>
+  <input class="input" password="true" placeholder="登录密码" bindinput="onPass"/>
+  <button class="btn" bindtap="login" disabled="{{loading}}">登录</button>
+  <view class="muted" wx:if="{{msg}}">{{msg}}</view>
+</view>

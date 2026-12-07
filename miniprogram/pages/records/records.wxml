@@ -1,0 +1,10 @@
+<view class="card">
+  <picker bindchange="onAction" value="{{idx}}" range="{{actions}}"><view class="muted">动作筛选：{{actions[idx]}}</view></picker>
+  <input class="input" placeholder="网段 CIDR（如 203.0.113）" bindinput="onCidr"/>
+  <button class="btn ghost" bindtap="load">筛选</button>
+</view>
+<view class="card" wx:for="{{rows}}" wx:key="id">
+  <view style="display:flex;justify-content:space-between"><text>{{item.ts}}</text><text>{{item.action}} · {{item.ip_cidr}}</text></view>
+  <view style="margin-top:10rpx"><purity-bar value="{{item.ip_purity}}"/> IP纯净度 <text style="margin-left:20rpx">代理纯净度 {{item.proxy_purity}}</text></view>
+  <view class="muted">{{item.ip}} · {{item.rule}}</view>
+</view>

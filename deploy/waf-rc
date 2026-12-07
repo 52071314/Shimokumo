@@ -1,0 +1,26 @@
+#!/bin/sh
+# FreeBSD rc.d 脚本：install -m 0555 到 /usr/local/etc/rc.d/waf
+. /etc/rc.subr
+
+name=waf
+rcvar=waf_enable
+command=/usr/local/bin/waf
+command_args="--config /usr/local/etc/waf/config.yaml"
+pidfile=/var/run/waf.pid
+start_cmd="waf_start"
+stop_cmd="waf_stop"
+required_files=/usr/local/etc/waf/config.yaml
+
+waf_start()
+{
+    /usr/sbin/daemon -f -p ${pidfile} -u waf ${command} ${command_args}
+}
+
+waf_stop()
+{
+    kill $(cat ${pidfile})
+}
+
+load_rc_config $name
+: ${waf_enable:="NO"}
+run_rc_command "$1"

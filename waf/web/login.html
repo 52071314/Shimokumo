@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAF 控制台 · 登录</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;font:14px system-ui,-apple-system,sans-serif;background:#0b0d12;color:#e8e8ef;display:grid;place-items:center;min-height:100vh}
+.card{width:min(92vw,400px);background:#141821;border:1px solid #232a38;border-radius:16px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+h1{margin:0 0 4px;font-size:20px}.sub{color:#8b93a7;margin:0 0 24px;font-size:13px}
+label{display:block;margin:14px 0 6px;color:#aab2c4}input{width:100%;padding:11px 13px;border-radius:9px;border:1px solid #2b3446;background:#0e121a;color:#e8e8ef;font-size:14px}
+button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:14px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:14px;font-size:13px;min-height:18px;color:#ff8b8b}
+.warn{margin-top:16px;padding:12px 14px;border-radius:9px;background:#3a2a12;border:1px solid #7a5a1e;color:#f0c674;font-size:12px;line-height:1.6;display:none}
+.warn code{background:#0e121a;padding:1px 5px;border-radius:4px;color:#ffd98a}
+.hint{margin-top:18px;color:#8b93a7;font-size:12px;line-height:1.6}
+</style></head><body>
+<div class="card">
+  <h1>WAF 控制台</h1>
+  <p class="sub">无需注册 · 使用固定管理员账户与密码登录</p>
+  <div id="warn" class="warn"></div>
+  <label>账户名</label>
+  <input id="username" type="text" value="administrator" autocomplete="username" spellcheck="false">
+  <label>登录密码</label>
+  <input id="password" type="password" placeholder="请输入 config.yaml 中设置的密码" autocomplete="current-password">
+  <button id="login" type="button">登录</button>
+  <div id="msg" class="msg"></div>
+  <p class="hint">账户名固定为 <b>administrator</b>；密码由管理员在 <code>config.yaml</code> 的 <code>auth.console_password</code> 中设置，登录后可在“账户安全”页修改。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ERR={
+  password_not_configured:'管理员尚未设置密码，请先在 config.yaml 中设置 auth.console_password 后重启服务',
+  invalid_credentials:'账户名或密码错误',
+  network:'网络错误，请确认服务已启动'
+};
+function show(m){$('msg').textContent=m}
+async function loadStatus(){
+  try{const d=await (await fetch('/console/auth/status')).json();
+    if(d.username){$('username').value=d.username;}
+    if(d.password_configured===false){
+      const w=$('warn');w.style.display='block';
+      w.innerHTML='⚠ 当前使用默认占位密码，登录已被拒绝。请在 <code>config.yaml</code> 中设置 <code>auth.console_password</code> 为强密码并重启服务。';
+    }
+  }catch(e){}
+}
+$('login').onclick=async()=>{
+  const username=$('username').value.trim(),password=$('password').value;
+  if(!username||!password)return show('请填写账户名和密码');
+  $('login').disabled=true;
+  try{const r=await fetch('/console/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const d=await r.json();
+    if(r.ok){location.href='/console/';}else{show('登录失败：'+(ERR[d.error]||d.error||'未知错误'));if(d.error==='password_not_configured')loadStatus();}
+  }catch(e){show(ERR.network)}finally{$('login').disabled=false;}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Enter')$('login').click()});
+loadStatus();
+</script>
+</body></html>

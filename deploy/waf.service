@@ -1,0 +1,22 @@
+[Unit]
+Description=WAF reverse proxy and challenge service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=waf
+Group=waf
+ExecStart=/usr/local/bin/waf --config /etc/waf/config.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/waf /var/log/waf /etc/waf/secrets
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+services:
+  waf:
+    build: .
+    image: groth16-waf:latest
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./config.yaml:/etc/waf/config.yaml:ro
+      - ./public/static:/srv/public/static
+      - waf-data:/var/lib/waf
+      - waf-logs:/var/log/waf
+      - ./tls:/etc/waf/tls:ro
+    environment:
+      TZ: Asia/Shanghai
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/waf", "healthcheck", "--config", "/etc/waf/config.yaml"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+volumes:
+  waf-data:
+  waf-logs:

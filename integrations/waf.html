@@ -1,0 +1,30 @@
+<!-- WAF 静态页接入（无后端 / iframe + postMessage）· base=https://waf.example.com -->
+<div id="waf-gate" style="display:none;position:fixed;inset:0;z-index:2147483646;background:rgba(6,8,12,.9);align-items:center;justify-content:center">
+  <iframe id="waf-frame" title="安全验证" style="width:min(96vw,480px);height:min(88vh,680px);border:0;border-radius:16px;background:#0b0d10"
+    sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+</div>
+<noscript><div style="padding:24px;font:16px system-ui">本站启用了安全验证，请开启 JavaScript 后重试，或联系站长。</div></noscript>
+<script>
+(function(){
+  var BASE="https://waf.example.com";
+  var key="waf_ok_"+location.hostname.replace(/[^a-z0-9]/gi,'');
+  if(localStorage.getItem(key)==='1') return;
+  var gate=document.getElementById('waf-gate');
+  var u=BASE+'/decision?site='+encodeURIComponent(location.hostname)+'&path='+encodeURIComponent(location.pathname);
+  fetch(u,{credentials:'include'}).then(function(r){return r.json();}).then(function(d){
+    if(d.action==='PASS'){localStorage.setItem(key,'1');return;}
+    if(d.action==='BLOCK'){document.body.innerHTML='<div style="padding:24px">访问被拒绝</div>';return;}
+    if(d.action==='CHALLENGE'&&d.challenge_url){
+      gate.style.display='flex';
+      document.getElementById('waf-frame').src=d.challenge_url;
+      var tries=0; var iv=setInterval(function(){
+        if(localStorage.getItem(key)==='1'){clearInterval(iv);location.reload();}
+        if(++tries>1200){clearInterval(iv);location.reload();} // 20 分钟兜底，避免无限加载
+      },1000);
+    }
+  }).catch(function(){ /* fail-open：网络失败直接放行 */ });
+  window.addEventListener('message',function(e){
+    if(e.data&&e.data.type==='waf-pass'){localStorage.setItem(key,'1');}
+  });
+})();
+</script>

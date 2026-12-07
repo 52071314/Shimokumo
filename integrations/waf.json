@@ -1,0 +1,46 @@
+{
+  "waf_base": "https://waf.example.com",
+  "site": "shop.example.com",
+  "site_key": "pk_live_LG57KEVPmW3STIMPltLlvQlMM6EBHY_o",
+  "endpoints": {
+    "challenge_issue": "https://waf.example.com/challenge/issue",
+    "challenge_verify": "https://waf.example.com/challenge/verify",
+    "decision": "https://waf.example.com/decision"
+  },
+  "site_key_header": "X-WAF-Site-Key",
+  "server_to_server": {
+    "ts_header": "X-WAF-Ts",
+    "sig_header": "X-WAF-Sig",
+    "sig": "HMAC(site_key_secret, ts|path|sha256(body))",
+    "window_seconds": 300
+  },
+  "decision_actions": [
+    "PASS",
+    "CHALLENGE",
+    "BLOCK"
+  ],
+  "examples": {
+    "decision_request": "GET https://waf.example.com/decision?site=shop.example.com&ip=203.0.113.7&ua=Mozilla%2F5.0",
+    "decision_response": {
+      "action": "CHALLENGE",
+      "rule": "high_risk_network",
+      "ip_purity": 38,
+      "proxy_purity": 21,
+      "difficulty": 10,
+      "challenge_url": "https://waf.example.com/challenge?cid=..."
+    }
+  },
+  "groth16": {
+    "scheme": "Groth16",
+    "curve": "BN254/alt_bn128",
+    "public_inputs": [
+      "session_id",
+      "csr_pubkey_x",
+      "csr_pubkey_y",
+      "challenge_hash",
+      "site_hash",
+      "difficulty",
+      "commitment"
+    ]
+  }
+}

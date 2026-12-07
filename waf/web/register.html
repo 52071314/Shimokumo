@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAF 控制台 · 注册已关闭</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;font:14px system-ui,-apple-system,sans-serif;background:#0b0d12;color:#e8e8ef;display:grid;place-items:center;min-height:100vh}
+.card{width:min(92vw,400px);background:#141821;border:1px solid #232a38;border-radius:16px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+h1{margin:0 0 8px;font-size:20px}.sub{color:#8b93a7;margin:0 0 24px;font-size:13px;line-height:1.7}
+a{display:inline-block;margin-top:16px;padding:11px 24px;border-radius:9px;background:#4f7cff;color:#fff;text-decoration:none;font-weight:600}
+</style></head><body>
+<div class="card">
+  <h1>注册已关闭</h1>
+  <p class="sub">控制台采用固定管理员账户 <b>administrator</b>，无需注册。<br>密码由管理员在 config.yaml 中设置。</p>
+  <a href="/console/login">前往登录</a>
+</div>
+<script>setTimeout(()=>location.replace('/console/login'),3000)</script>
+</body></html>

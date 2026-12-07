@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/overview/overview",
+    "pages/settings/settings",
+    "pages/records/records",
+    "pages/access/access"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0e1119",
+    "navigationBarTitleText": "WAF 控制面板",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0b0d12"
+  },
+  "networkTimeout": { "request": 10000 },
+  "style": "v2"
+}

@@ -1,0 +1,20 @@
+{
+  "note": "跨语言一致性测试向量；实现后应得到相同判定",
+  "cases": [
+    {
+      "ip": "203.0.113.7",
+      "site": "shop.example.com",
+      "expect_action": "CHALLENGE"
+    },
+    {
+      "ip": "198.51.100.2",
+      "site": "shop.example.com",
+      "expect_action": "BLOCK"
+    },
+    {
+      "ip": "192.0.2.44",
+      "site": "shop.example.com",
+      "expect_action": "PASS"
+    }
+  ]
+}

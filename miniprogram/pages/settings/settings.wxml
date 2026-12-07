@@ -1,0 +1,20 @@
+<view class="card">
+  <level-slider label="WAF 难度（10 最难）" value="{{s.difficulty}}" min="1" max="10" bindchange="onDiff"/>
+  <level-slider label="IP 网段监测等级" value="{{s.ip_monitor_level}}" min="0" max="10" bindchange="onIp"/>
+  <level-slider label="代理网络监测等级" value="{{s.proxy_monitor_level}}" min="0" max="10" bindchange="onProxy"/>
+  <view style="display:flex;justify-content:space-between;align-items:center;margin:20rpx 0">
+    <text>允许代理网络直接进入</text><switch checked="{{s.allow_proxy_direct}}" bindchange="onProxyDirect"/>
+  </view>
+  <view style="display:flex;justify-content:space-between;align-items:center;margin:20rpx 0">
+    <text>允许 VPN 代理直接进入</text><switch checked="{{s.allow_vpn_direct}}" bindchange="onVpnDirect"/>
+  </view>
+  <button class="btn" bindtap="save">保存设置</button>
+  <view class="muted" wx:if="{{msg}}">{{msg}}</view>
+</view>
+<view class="card">
+  <view class="muted">修改 administrator 登录密码（写入 config.yaml）</view>
+  <input class="input" password="true" placeholder="当前密码" bindinput="onOldPw"/>
+  <input class="input" password="true" placeholder="新密码（至少 8 位）" bindinput="onNewPw"/>
+  <input class="input" password="true" placeholder="确认新密码" bindinput="onNewPw2"/>
+  <button class="btn" bindtap="changePw">修改密码</button>
+</view>

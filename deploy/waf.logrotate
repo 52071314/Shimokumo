@@ -1,0 +1,11 @@
+/var/log/waf/*.log {
+    daily
+    rotate 10
+    size 100M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    create 0640 waf waf
+}

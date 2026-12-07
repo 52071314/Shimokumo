@@ -1,0 +1,31 @@
+# ==============================================================================
+# WAF 站点接入（Apache HTTP Server 2.4+）—— 放到受保护站点的 .htaccess 或 vhost
+# 适用：Apache 2.4.0 及所有更高版本（含 2.4.x / 2.6+）
+# 作用：无有效 waf_ticket Cookie 的请求，强制跳转到 WAF 质询页完成 Groth16 验证
+# 依赖模块：mod_rewrite（2.4 自带）；安全头部分需要 mod_headers
+# 本文件由 waf-builder 生成，BASE/SITE 由 config.yaml 的 api.base_url 派生。
+# ==============================================================================
+
+RewriteEngine On
+
+# 1. 已通过验证（持有有效票据 Cookie）→ 直接放行
+RewriteCond %{HTTP_COOKIE} (^|;\s*)waf_ticket= [NC]
+RewriteRule ^ - [L]
+
+# 2. WAF 回调 / 健康探针 / 静态素材 → 放行，避免死循环
+RewriteCond %{REQUEST_URI} ^/(waf-callback|waf-health|\.well-known/) [NC]
+RewriteRule ^ - [L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_URI} \.(gif|png|jpg|jpeg|css|js|ico|woff2?|svg)$ [NC]
+RewriteRule ^ - [L]
+
+# 3. 其余请求 → 302 到 WAF 质询入口，并把原始 URL 带作 redirect 参数
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)waf_ticket= [NC]
+RewriteRule ^ https://waf.example.com/challenge?site=shop.example.com&redirect=%{REQUEST_SCHEME}://%{HTTP_HOST}%{REQUEST_URI} [R=302,L,QSA]
+
+# 可选加固：安全响应头（需 mod_headers）
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>

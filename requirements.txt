@@ -1,0 +1,8 @@
+# Groth16 WAF 无需 venv、无需任何第三方依赖即可运行。
+# 本工程全部使用 Python 标准库（http.server / sqlite3 / smtplib / hashlib / hmac /
+# secrets / ipaddress 等），Groth16 数学为纯 Python 自实现。
+#
+# 以下为【可选】加速项：不安装也能运行（config.py 会自动回退到内置 YAML 子集解析器）。
+#   PyYAML>=6.0        # 更完整地解析 config.yaml（缺省时回退内置解析器）
+#
+# 浏览器端 prover（public/js/*）为纯 BigInt JS，无 npm 依赖、无 CDN、无 Web3 钱包。

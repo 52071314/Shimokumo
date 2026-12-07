@@ -1,0 +1,81 @@
+# WAF 配置（由 waf-builder 生成；改完运行 scripts/check_waf_config.py 校验）
+project: groth16-waf
+language: python
+os: linux
+timezone: Asia/Shanghai
+
+api:
+  base_url: "https://waf.example.com"        # API 接入位址：域名，可带路径前缀；接入代码全部由此派生
+  site_host: "shop.example.com"      # 受保护站点域名
+  site_key_sha256: "e69d0c39e5d3b6064234b83c9779e0bd36eed77348f32c2cba1f1beac0009748"   # 站点密钥只存哈希，明文在 secrets/site_key.txt
+  listen_http: 8080
+  listen_https: 8443
+  fail_mode: fail_open            # fail_open | fail_closed（WAF 自身故障时的行为）
+  trusted_proxies:                # 只有这些来源的 XFF 才可信
+    - 127.0.0.1/32
+    - ::1/128
+
+tls:
+  cert: /etc/waf/tls/fullchain.pem
+  key: /etc/waf/tls/privkey.pem
+  reload_cron: "0 4 * * *"
+
+waf:
+  difficulty: 10                  # 1–10，默认最难档（10）
+  ip_monitor_level: 6             # IP 网段监测等级，默认 6 即 Level 6+
+  proxy_monitor_level: 6          # 代理网络监测等级，默认 6 即 Level 6+
+  allow_proxy_direct: false       # 默认不允许代理网络直接进入站点
+  allow_vpn_direct: false         # 默认不允许 VPN 直接进入站点
+  challenge:
+    pow: true
+    pos: true
+    zkp: true
+  ticket_ttl_seconds: 1800
+  max_client_seconds: 15
+  challenge_ttl_seconds: 120      # difficulty >= 9 时自动放宽到 180
+  body_limit_bytes: 16777216
+  header_limit_bytes: 65536
+
+auth:
+  # ===== Web 控制台登录（无需注册，仅用户名 + 密码）=====
+  console_username: administrator  # 固定的控制台账户名，无需注册
+  console_password: "CHANGE_ME"    # 必须自行修改为强密码；保持 CHANGE_ME 时拒绝登录
+  otp_ttl_seconds: 30             # 以下 OTP/SMTP 仍保留给其它用途，控制台登录不再使用
+  otp_length: 6
+  otp_max_attempts: 3
+  otp_resend_cooldown: 60
+  otp_hourly_limit_per_email: 5
+  otp_hourly_limit_per_ip: 20
+  session_ttl_seconds: 43200
+  admin_emails:                # 兼容旧字段，控制台登录已不再使用（账户固定为 console_username）
+    - admin@example.com
+  allow_registration: false    # 控制台无需注册，注册接口已移除
+
+smtp:
+  host: smtp.example.com
+  port: 465
+  tls: implicit                   # implicit | starttls | none
+  username: no-reply@example.com
+  password: "CHANGE_ME"
+  from: "WAF 控制台 <no-reply@example.com>"
+  timeout_seconds: 10
+
+assets:
+  gif_max_bytes: 10485760         # 10 MB
+  png_max_bytes: 20971520         # 20 MB
+  gif_max_pixels: 1920x1080
+  png_max_pixels: 4096x4096
+  allowed_mime:
+    gif: image/gif
+    character: image/png
+
+store:
+  driver: sqlite                  # sqlite | postgres
+  dsn: /var/lib/waf/waf.db
+  retention_days: 30
+  audit_batch: 100
+
+console:
+  session_cookie: waf_sess
+  ticket_cookie: waf_ticket
+  csp: "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'self'"
